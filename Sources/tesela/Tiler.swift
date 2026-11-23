@@ -161,6 +161,8 @@ final class Tiler {
   /// snapshot, once the button is up, has the size they were given.
   var resizing: Set<WindowID> = []
 
+  var hidden: [WindowID: (before: [Monitor], after: [Monitor])] = [:]
+
   /// The picker was opened by close-replace; cancelling it focuses
   /// what tesela picked.
   var closeReplacing = false
@@ -563,6 +565,7 @@ final class Tiler {
     autoFloated.remove(id)
     refused.remove(id)
     resizing.remove(id)
+    hidden[id] = nil
     world.remove(id)
   }
 
@@ -690,6 +693,17 @@ final class Tiler {
     for info in list where resizing.remove(info.id) != nil {
       resizedByHand(info.id, to: info.frame)
     }
+    for info in list.reversed()
+    where kind(info) == .tile && !world.contains(info.id) {
+      guard let h = hidden.removeValue(forKey: info.id),
+        world.monitors == h.after
+      else { continue }
+      world.monitors = h.before
+      Events.record(
+        "window.open",
+        describe(info.id).merging(["how": "back where it was hidden"])
+        { $1 })
+    }
     var found: [WinInfo] = []
     for info in list {
       // macOS fullscreen takes a window to a Space of its own, out of
@@ -730,7 +744,11 @@ final class Tiler {
       switch kind(info) {
       case .skip:
         if world.contains(info.id) {
+          let before = world.monitors
           world.remove(info.id)
+          if before != world.monitors {
+            hidden[info.id] = (before, world.monitors)
+          }
           Events.record(
             "window.untiled",
             describe(info.id).merging(["why": "minimized or hidden"])

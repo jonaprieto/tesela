@@ -244,3 +244,41 @@ import Testing
     tiler.decorationWindows(in: behind, focused: 1, all: false).first?
       .frame == behind[0].frame)
 }
+
+@MainActor
+@Test func aHiddenWindowComesBackAtTheSizeItHad() throws {
+  _ = NSApplication.shared
+  let tiler = Tiler()
+  tiler.starting = false
+  let pid = getpid()
+  let worker = AppWorker(
+    .current, onSnapshot: { _, _, _ in }, onDrag: { _ in },
+    onResize: { _ in })
+  defer { worker.stop() }
+  tiler.workers[pid] = worker
+  tiler.world.monitors = [
+    Monitor(
+      id: "A", frame: CGRect(x: 0, y: 0, width: 1200, height: 800))
+  ]
+  tiler.world.insert(1)
+  tiler.world.insert(2)
+  tiler.world.monitors[0].lanes[0].size = 3
+  let (inner, outer) = (tiler.config.inner, tiler.config.outer)
+  let frames = tiler.world.frames(inner: inner, outer: outer)
+  func info(_ id: WindowID, _ frame: CGRect, shown: Bool = true)
+    -> WinInfo
+  {
+    WinInfo(
+      id: id, pid: pid, frame: frame, title: "", standard: shown,
+      fullscreenButton: true, nativeFullscreen: false)
+  }
+  let one = try #require(frames[1]), two = try #require(frames[2])
+  tiler.snapshot(pid, [info(1, one), info(2, two)], nil)
+  let sized = tiler.world.monitors
+  tiler.snapshot(pid, [info(1, one), info(2, two, shown: false)], nil)
+  #expect(!tiler.world.contains(2))
+  let alone = try #require(
+    tiler.world.frames(inner: inner, outer: outer)[1])
+  tiler.snapshot(pid, [info(1, alone), info(2, two)], nil)
+  #expect(tiler.world.monitors == sized)
+}
