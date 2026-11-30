@@ -202,7 +202,7 @@ final class Tiler {
       ".config/tesela/config.json")
 
 
-  private static var liveCache: (ids: Set<WindowID>, at: Date)?
+  static var liveCache: (ids: Set<WindowID>, at: Date)?
 
 
   var sweeps = 0
@@ -643,12 +643,13 @@ final class Tiler {
       $0.pid == pid && !listed.contains($0.id)
         && !offSpace.contains($0.id)
     }.map(\.id)
-    let spaceChange = Date().timeIntervalSince(spaceChangedAt) < 1.5
+    let unlisted =
+      screenLocked || Date().timeIntervalSince(spaceChangedAt) < 1.5
     // A native tab switch (Ghostty, Finder, Terminal) hides one
     // window and shows another of the app at the same frame: the
     // shown one takes the hidden one's place, not a new column.
     var switched: [WindowID] = []
-    if !missing.isEmpty, !spaceChange, !starting, !paused {
+    if !missing.isEmpty, !unlisted, !starting, !paused {
       for info in list
       where !world.contains(info.id) && kind(info) == .tile {
         guard
@@ -667,7 +668,7 @@ final class Tiler {
     if !missing.isEmpty {
       let live = Self.liveWindowIDs()
       for id in missing {
-        if spaceChange && live.contains(id) {
+        if unlisted && live.contains(id) {
           if offSpace.insert(id).inserted {
             Events.record("window.away", describe(id))
           }

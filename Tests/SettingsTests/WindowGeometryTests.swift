@@ -282,3 +282,40 @@ import Testing
   tiler.snapshot(pid, [info(1, alone), info(2, two)], nil)
   #expect(tiler.world.monitors == sized)
 }
+
+@MainActor
+@Test func aLockedScreenKeepsTheWindowsItStopsListing() throws {
+  _ = NSApplication.shared
+  let tiler = Tiler()
+  tiler.starting = false
+  let pid = getpid()
+  let worker = AppWorker(
+    .current, onSnapshot: { _, _, _ in }, onDrag: { _ in },
+    onResize: { _ in })
+  defer { worker.stop() }
+  tiler.workers[pid] = worker
+  tiler.world.monitors = [
+    Monitor(
+      id: "A", frame: CGRect(x: 0, y: 0, width: 1200, height: 800))
+  ]
+  tiler.world.insert(1)
+  tiler.world.insert(2)
+  tiler.world.toggleAccordion()
+  let frames = tiler.world.frames(
+    inner: tiler.config.inner, outer: tiler.config.outer)
+  func info(_ id: WindowID) throws -> WinInfo {
+    WinInfo(
+      id: id, pid: pid, frame: try #require(frames[id]), title: "",
+      standard: true, fullscreenButton: true, nativeFullscreen: false)
+  }
+  tiler.snapshot(pid, [try info(1), try info(2)], nil)
+  let before = tiler.world.monitors
+  Tiler.liveCache = ([1, 2], Date())
+  defer { Tiler.liveCache = nil }
+  tiler.screenLocked = true
+  tiler.snapshot(pid, [try info(1)], nil)
+  #expect(tiler.world.contains(2))
+  tiler.screenLocked = false
+  tiler.snapshot(pid, [try info(1), try info(2)], nil)
+  #expect(tiler.world.monitors == before)
+}
