@@ -532,9 +532,7 @@ final class Tiler {
   func untrack(_ pid: pid_t) {
     // didTerminate fires for every process, helpers and ignored apps
     // included.
-    guard let worker = workers.removeValue(forKey: pid) else {
-      return
-    }
+    guard let worker = workers[pid] else { return }
     worker.stop()
     Events.record(
       "app.quit",
@@ -546,6 +544,7 @@ final class Tiler {
     for (id, info) in infos where info.pid == pid {
       forget(id, "app quit")
     }
+    workers[pid] = nil
     if let hadFocus, !world.contains(hadFocus) { afterFocusChange() }
     scheduleApply()
   }
