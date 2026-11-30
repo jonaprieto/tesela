@@ -108,3 +108,16 @@ import Testing
   #expect(
     wm[KeySpec(key: "tab", mods: [.shift])] == [.cycleMonitor(-1)])
 }
+
+@Test func rebuildKeepsAnAccordionOfOneWindow() {
+  var w = world([[1], [2]], focused: 1)
+  w.toggleAccordion()
+  #expect(w.monitors[0].lanes[0].accordion)
+  let f = w.frames(inner: 10, outer: 10)
+  w.rebuild(
+    [(id: 1, frame: f[1]!), (id: 2, frame: f[2]!)], inner: 10,
+    outer: 10)
+  #expect(w.monitors[0].lanes.map(\.windows) == [[1], [2]])
+  #expect(w.monitors[0].lanes[0].accordion)
+  #expect(!w.monitors[0].lanes[1].accordion)
+}

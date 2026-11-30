@@ -69,6 +69,10 @@ extension World {
   ) {
     guard !monitors.isEmpty else { return }
     let full = monitors.compactMap(\.fullscreen)
+    let accordions = Set(
+      monitors.flatMap(\.lanes).filter(\.accordion).map {
+        Set($0.windows)
+      })
     let order = monitors.map(\.windows)
     for i in monitors.indices {
       monitors[i].lanes = []
@@ -77,6 +81,12 @@ extension World {
     defer {
       for id in full {
         if let p = locate(id) { monitors[p.m].fullscreen = id }
+      }
+      for m in monitors.indices {
+        for l in monitors[m].lanes.indices
+        where accordions.contains(Set(monitors[m].lanes[l].windows)) {
+          monitors[m].lanes[l].accordion = true
+        }
       }
     }
     var lost: [WindowID] = []
