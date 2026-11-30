@@ -648,6 +648,7 @@ final class Tiler {
     // A native tab switch (Ghostty, Finder, Terminal) hides one
     // window and shows another of the app at the same frame: the
     // shown one takes the hidden one's place, not a new column.
+    var switched: [WindowID] = []
     if !missing.isEmpty, !spaceChange, !starting, !paused {
       for info in list
       where !world.contains(info.id) && kind(info) == .tile {
@@ -661,6 +662,7 @@ final class Tiler {
         world.replace(old, with: info.id)
         if hadFocus == old { hadFocus = info.id }
         forget(old, "tab switched")
+        switched.append(info.id)
       }
     }
     if !missing.isEmpty {
@@ -683,6 +685,11 @@ final class Tiler {
         Events.record("window.back", describe(info.id))
       }
       unlistedSince[info.id] = nil
+    }
+    for id in switched {
+      Events.record(
+        "window.open",
+        describe(id).merging(["how": "tab switched"]) { $1 })
     }
     let frontmost =
       NSWorkspace.shared.frontmostApplication?.processIdentifier
