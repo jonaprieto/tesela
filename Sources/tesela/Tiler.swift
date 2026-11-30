@@ -552,7 +552,8 @@ final class Tiler {
 
 
   func forget(_ id: WindowID, _ why: String = "gone") {
-    if infos[id] != nil {
+    if let info = infos[id], kind(info) != .skip || hidden[id] != nil
+    {
       Events.record(
         "window.close", describe(id).merging(["why": why]) { $1 })
     }
