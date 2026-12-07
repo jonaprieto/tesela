@@ -281,9 +281,9 @@ final class Tiler {
 
   var zenTimer: Timer?
 
-  /// The power assertion that keeps the Mac awake, and until when
+  /// The power assertions that keep the Mac awake, and until when
   /// (nil: until turned off).
-  var caffeine: (id: UInt32, until: Date?)?
+  var caffeine: (ids: [UInt32], until: Date?)?
 
   var caffeineTimer: Timer?
 

@@ -452,7 +452,7 @@ every key, the only way to get macOS's own `⌘Tab` back. Resume the same way.
 - `tesela undo`, `tesela redo`: the last layout change.
 - `tesela volume 30` (or `+10`, `-10`, `mute`, `unmute`).
 - `tesela wifi` (`on`, `off`, or the other way round).
-- `tesela caffeine`: keep the Mac awake until run again, lid closed included (low battery and heat still sleep it). `caffeine 60` for an hour, `caffeine off`.
+- `tesela caffeine`: keep the Mac awake until run again, with the screen on, and awake if you turn the screen off; closing the lid sleeps it as macOS decides. `caffeine 60` for an hour, `caffeine off`.
 - `tesela speedtest`: download and upload speed and latency, with macOS's own `networkQuality`,
   in about 20 seconds.
 - `tesela zen`: Zen on or off. `tesela break`: Zen's break now.

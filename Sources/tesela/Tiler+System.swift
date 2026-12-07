@@ -58,15 +58,14 @@ extension Tiler {
     }
   }
 
-  /// A display-sleep assertion, which keeps the system awake too,
-  /// and closing the lid no longer sleeps it, so it can work in a
-  /// bag (the screen goes dark then, see `lidChanged`); for
+  /// Two assertions, as `caffeinate -di`: the screen stays on, and
+  /// the system stays awake when the screen is turned off; for
   /// `minutes` or until turned off; `caffeine` alone turns it off
-  /// when it is on. Released when tesela quits.
+  /// when it is on. A closed lid sleeps the Mac as macOS decides.
+  /// Released when tesela quits.
   func setCaffeine(_ minutes: Int?) {
     let wasOn = caffeine != nil
-    if let c = caffeine { IOPMAssertionRelease(c.id) }
-    if wasOn { Self.lidSleep(true) }
+    caffeine?.ids.forEach { IOPMAssertionRelease($0) }
     caffeine = nil
     caffeineTimer?.invalidate()
     caffeineTimer = nil
@@ -74,13 +73,18 @@ extension Tiler {
     if minutes == 0 || (minutes == nil && wasOn) {
       return toast(L("the Mac can sleep"))
     }
-    guard let id = Self.awake(screen: !Self.lidClosed)
-    else { return toast(L("could not keep the Mac awake")) }
+    let ids = [
+      kIOPMAssertionTypePreventUserIdleSystemSleep,
+      kIOPMAssertionTypePreventUserIdleDisplaySleep
+    ].compactMap(Self.assertion)
+    guard ids.count == 2 else {
+      ids.forEach { IOPMAssertionRelease($0) }
+      return toast(L("could not keep the Mac awake"))
+    }
     let until = minutes.map {
       Date().addingTimeInterval(Double($0) * 60)
     }
-    caffeine = (id, until)
-    Self.lidSleep(false)
+    caffeine = (ids, until)
     if let until {
       caffeineTimer = Timer.scheduledTimer(
         withTimeInterval: until.timeIntervalSinceNow, repeats: false
@@ -93,72 +97,20 @@ extension Tiler {
         ?? L("keeping the Mac awake"))
   }
 
-  /// Caffeine's assertion: the screen and so the system, or the
-  /// system alone.
-  nonisolated static func awake(screen: Bool) -> IOPMAssertionID? {
+  nonisolated static func assertion(_ type: String)
+    -> IOPMAssertionID?
+  {
     var id: IOPMAssertionID = 0
     return IOPMAssertionCreateWithName(
-      (screen
-        ? kIOPMAssertionTypePreventUserIdleDisplaySleep
-        : kIOPMAssertionTypePreventUserIdleSystemSleep) as CFString,
-      IOPMAssertionLevel(kIOPMAssertionLevelOn),
-      "tesela caffeine" as CFString,
-      &id) == kIOReturnSuccess ? id : nil
+      type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
+      "tesela caffeine" as CFString, &id) == kIOReturnSuccess
+      ? id : nil
   }
 
-  /// With caffeine on, a closed lid keeps only the system awake and
-  /// turns the screen off, which also darkens the keyboard; opening
-  /// it holds the screen again.
-  func lidChanged(_ closed: Bool) {
-    guard let c = caffeine, let id = Self.awake(screen: !closed)
-    else { return }
-    IOPMAssertionRelease(c.id)
-    caffeine = (id, c.until)
-    if closed {
-      Proc.run("/usr/bin/pmset", ["displaysleepnow"], timeout: 5) {
-        _ in
-      }
-    }
-  }
-
-  nonisolated static var lidClosed: Bool {
-    let root = IOServiceGetMatchingService(
-      kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
-    defer { IOObjectRelease(root) }
-    return IORegistryEntryCreateCFProperty(
-      root, "AppleClamshellState" as CFString, nil, 0)?
-      .takeRetainedValue() as? Bool == true
-  }
-
-  /// Calls `lidChanged` on the root domain's clamshell message, for
-  /// as long as tesela runs.
-  func watchLid() {
-    let root = IOServiceGetMatchingService(
-      kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
-    defer { IOObjectRelease(root) }
-    guard let port = IONotificationPortCreate(kIOMainPortDefault)
-    else { return }
-    IONotificationPortSetDispatchQueue(port, .main)
-    var note: io_object_t = 0
-    IOServiceAddInterestNotification(
-      port, root, kIOGeneralInterest,
-      { me, _, message, arg in
-        // kIOPMMessageClamshellStateChange, a macro Swift can't read
-        guard message == 0xE003_4100, let me else { return }
-        let closed =
-          Int(bitPattern: arg) & Int(kClamshellStateBit) != 0
-        MainActor.assumeIsolated {
-          Unmanaged<Tiler>.fromOpaque(me).takeUnretainedValue()
-            .lidChanged(closed)
-        }
-      }, Unmanaged.passUnretained(self).toOpaque(), &note)
-  }
-
-  /// The root domain's clamshell switch, which any local user may
-  /// flip, battery or not; low battery and heat still sleep the Mac.
-  /// The kernel keeps it past tesela, so `serve` turns it back on at
-  /// start and exit.
-  nonisolated static func lidSleep(_ on: Bool) {
+  /// Clears the root domain's clamshell switch, which older versions
+  /// set for caffeine and a kill could leave set, so the lid would
+  /// not sleep the Mac. The switch is powerd's, which rewrites it.
+  nonisolated static func clearLidSwitch() {
     let root = IOServiceGetMatchingService(
       kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
     defer { IOObjectRelease(root) }
@@ -166,9 +118,9 @@ extension Tiler {
     guard IOServiceOpen(root, mach_task_self_, 0, &c) == KERN_SUCCESS
     else { return }
     defer { IOServiceClose(c) }
-    var disable: UInt64 = on ? 0 : 1
+    var enable: UInt64 = 0
     _ = IOConnectCallScalarMethod(
-      c, UInt32(kPMSetClamshellSleepState), &disable, 1, nil, nil)
+      c, UInt32(kPMSetClamshellSleepState), &enable, 1, nil, nil)
   }
 
   /// macOS's own speed test, about 20 seconds of upload and download
