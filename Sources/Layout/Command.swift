@@ -202,6 +202,25 @@ public enum Command: Equatable, Sendable {
     ("nop", "nothing, to check tesela is running")
   ]
 
+  /// The CLI's arguments as one command line. `exec` with several
+  /// arguments keeps the shell's quoting; one argument is already a
+  /// line.
+  public static func line(_ args: [String]) -> String {
+    guard args.first == "exec", args.count > 2 else {
+      return args.joined(separator: " ")
+    }
+    let plain = CharacterSet.alphanumerics.union(
+      CharacterSet(charactersIn: "-_./:=@%+,"))
+    return
+      (["exec"]
+      + args.dropFirst().map {
+        !$0.isEmpty && $0.unicodeScalars.allSatisfy(plain.contains)
+          ? $0
+          : "'" + $0.replacingOccurrences(of: "'", with: #"'\''"#)
+            + "'"
+      }).joined(separator: " ")
+  }
+
   /// Commands separated by `;`. `exec` takes the rest of the line,
   /// `;` included.
   public static func parse(_ line: String) throws -> [Command] {

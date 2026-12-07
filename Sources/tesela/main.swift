@@ -108,7 +108,7 @@ case "doctor":
 case "serve":
   MainActor.assumeIsolated { serve() }
 default:
-  guard let reply = Socket.send(args.joined(separator: " ")) else {
+  guard let reply = Socket.send(Command.line(args)) else {
     FileHandle.standardError.write(
       Data(
         "tesela is not running (start it with `tesela serve` or `make install`)\n"

@@ -420,6 +420,28 @@ private func head(_ syntax: String) -> String {
   }
 }
 
+@Test func execFromTheCLIKeepsTheShellsQuoting() throws {
+  #expect(Command.line(["focus", "left"]) == "focus left")
+  #expect(Command.line(["exec", "echo a; ls"]) == "exec echo a; ls")
+  let line = Command.line(["exec", "printf", "%s|", "a b", "it's", ""]
+  )
+  guard case .exec(let shell) = try Command.parse(line).first else {
+    Issue.record("not exec: \(line)")
+    return
+  }
+  let p = Process()
+  p.executableURL = URL(fileURLWithPath: "/bin/sh")
+  p.arguments = ["-c", shell]
+  let out = Pipe()
+  p.standardOutput = out
+  try p.run()
+  p.waitUntilExit()
+  #expect(
+    String(
+      decoding: out.fileHandleForReading.readDataToEndOfFile(),
+      as: UTF8.self) == "a b|it's||")
+}
+
 @Test func theReadmeListsEveryCommand() throws {
   let readme = try String(
     contentsOf: URL(fileURLWithPath: #filePath)
