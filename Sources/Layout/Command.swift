@@ -92,6 +92,13 @@ public enum Command: Equatable, Sendable {
   /// Renders the picker's map to a PNG at this path (for debugging
   /// without a screen).
   case debugMap(String)
+  /// tesela itself: quit, restarted by its LaunchAgent, its log.
+  case quit, restart, log
+  /// A Shortcut by its name, as the picker runs it.
+  case shortcut(String)
+  /// The last layout changes (nil), or the layout of change n from 1,
+  /// as the menu's History goes there.
+  case history(Int?)
 
   /// The commands that take no argument, by name.
   public static let simple: [String: Command] = [
@@ -110,7 +117,9 @@ public enum Command: Equatable, Sendable {
     "wifi": .wifi(nil), "caffeine": .caffeine(nil),
     "speedtest": .speedtest, "ribbon": .ribbon, "update": .update,
     "halves": .arrange(.halves), "columns": .arrange(.columns),
-    "rows": .arrange(.rows), "grid": .arrange(.grid)
+    "rows": .arrange(.rows), "grid": .arrange(.grid),
+    "quit": .quit, "restart": .restart, "log": .log,
+    "history": .history(nil)
   ]
 
   /// Commands separated by `;`. `exec` takes the rest of the line,
@@ -134,13 +143,18 @@ public enum Command: Equatable, Sendable {
             part.dropFirst(5).trimmingCharacters(in: .whitespaces)))
         return out
       }
-      if part == "exec" || part.hasPrefix("exec ") {
-        let cmd = part.dropFirst(4).trimmingCharacters(
+      for (head, make) in [
+        ("exec", Command.exec), ("shortcut", Command.shortcut)
+      ] where part == head || part.hasPrefix(head + " ") {
+        let rest = part.dropFirst(head.count).trimmingCharacters(
           in: .whitespaces)
-        guard !cmd.isEmpty else {
-          throw ParseError("exec needs a shell command")
+        guard !rest.isEmpty else {
+          throw ParseError(
+            head == "exec"
+              ? "exec needs a shell command" : "shortcut needs a name"
+          )
         }
-        out.append(.exec(cmd))
+        out.append(make(rest))
         return out
       }
       let semi = part.firstIndex(of: ";")
@@ -152,12 +166,12 @@ public enum Command: Equatable, Sendable {
 
   static func one(_ text: Substring) throws -> Command {
     let w = text.split(separator: " ").map(String.init)
-    let bad = ParseError(
-      "unknown command '\(text.trimmingCharacters(in: .whitespaces))'"
-    )
     guard let head = w.first else {
       throw ParseError("empty command")
     }
+    let bad = ParseError(
+      "unknown command '\(text.trimmingCharacters(in: .whitespaces))'"
+    )
     if w.count == 1, let c = simple[head] { return c }
     func monitor(_ s: String) throws -> Int {
       guard let n = Int(s), n >= 1 else { throw bad }
@@ -218,6 +232,9 @@ public enum Command: Equatable, Sendable {
     case ("focus-tab", 2):
       guard let n = Int(w[1]), n >= 0 else { throw bad }
       return .focusTab(n)
+    case ("history", 2):
+      guard let n = Int(w[1]), n >= 1 else { throw bad }
+      return .history(n)
     default: throw bad
     }
   }
@@ -270,6 +287,14 @@ public struct KeySpec: Hashable, Sendable, CustomStringConvertible {
 }
 
 extension Command {
+  /// Goes back or forward through the layout changes, so is not one.
+  public var travels: Bool {
+    switch self {
+    case .undo, .redo, .history(.some): true
+    default: false
+    }
+  }
+
   /// Moves or resizes a tiled window.
   public var isMoveOrResize: Bool {
     switch self {
@@ -306,6 +331,8 @@ extension Command: CustomStringConvertible {
     case .swapWith(let id): "swap-with \(id)"
     case .focusTab(let n): "focus-tab \(n)"
     case .clickKey(let k): "click-key \(k)"
+    case .shortcut(let name): "shortcut \(name)"
+    case .history(let n?): "history \(n)"
     default: Command.simple.first { $0.value == self }?.key ?? "nop"
     }
   }

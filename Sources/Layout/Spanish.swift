@@ -324,6 +324,8 @@ let spanish: [String: String] = [
   "no Wi-Fi here": "no hay Wi-Fi aquí",
   "no app named %@": "no hay una app llamada %@",
   "no room left": "no queda espacio",
+  "no change %@": "no existe el cambio %@",
+  "no layout changes yet": "aún no hay cambios de disposición",
   "no tab %@": "no existe la pestaña %@",
   "no tiled or floating window focused":
     "ninguna ventana en tiling o flotante tiene el foco",
@@ -335,6 +337,7 @@ let spanish: [String: String] = [
   "nothing to click": "nada donde hacer clic",
   "nothing to redo": "nada que rehacer",
   "nothing to undo": "nada que deshacer",
+  "undone": "deshecho",
   "number screen": "número pantalla",
   "on screen %@": "en la pantalla %@",
   "open": "abrir",

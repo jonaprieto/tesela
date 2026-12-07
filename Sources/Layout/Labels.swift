@@ -109,7 +109,11 @@ extension Command {
     case .focusWindow: L("Go to a window")
     case .swapWith: L("Swap windows")
     case .focusTab: L("Go to a tab")
-    case .tree, .nop, .debugMap, .state, .clickKey: nil
+    case .quit: L("Quit tesela")
+    case .restart: L("Restart tesela")
+    case .log: L("Open Log")
+    case .shortcut(let name): L("Run \(name)")
+    case .tree, .nop, .debugMap, .state, .clickKey, .history: nil
     }
   }
 

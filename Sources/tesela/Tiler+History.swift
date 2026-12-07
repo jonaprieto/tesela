@@ -58,6 +58,20 @@ extension Tiler {
     flashFocus()
   }
 
+  /// The steps for `tesela history`, newest first, numbered as
+  /// `history n` takes them.
+  func historyText() -> String {
+    guard !history.isEmpty else { return L("no layout changes yet") }
+    let applied = history.count - undone
+    return history.enumerated().reversed().map { i, step in
+      [
+        "\(i + 1)", step.title, step.detail,
+        i < applied ? "" : L("undone")
+      ]
+      .filter { !$0.isEmpty }.joined(separator: "  ")
+    }.joined(separator: "\n")
+  }
+
   func undo() -> String {
     let i = history.count - undone - 1
     guard i >= 0 else { return "error: \(L("nothing to undo"))" }

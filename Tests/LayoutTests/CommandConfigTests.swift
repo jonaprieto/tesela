@@ -363,3 +363,16 @@ import Testing
     Config.overrides(edited, over: Config.defaultRaw).overlay?
       .grayOthers == false)
 }
+
+// MARK: The CLI
+
+@Test func theNewCommandsParseAndPrint() throws {
+  for (line, c) in [
+    ("quit", Command.quit), ("restart", .restart), ("log", .log),
+    ("history", .history(nil)), ("history 3", .history(3)),
+    ("shortcut Make GIF; now", .shortcut("Make GIF; now"))
+  ] {
+    #expect(try Command.parse(line) == [c], "\(line)")
+    #expect(try Command.parse(c.description) == [c], "\(line)")
+  }
+}

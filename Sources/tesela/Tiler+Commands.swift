@@ -27,7 +27,7 @@ extension Tiler {
       Events.record("command", e)
     }
     if world != before { Events.record("layout", layoutJSON()) }
-    if !commands.contains(.undo), !commands.contains(.redo) {
+    if !commands.contains(where: \.travels) {
       remember(
         Command.label(of: commands)
           ?? commands.map(\.description).joined(separator: "; "),
@@ -75,7 +75,10 @@ extension Tiler {
 
   func execute(_ c: Command) -> String {
     if paused,
-      ![.pause, .tree, .reload, .update].contains(c)
+      ![
+        .pause, .tree, .state, .nop, .reload, .update, .log, .quit,
+        .restart, .history(nil)
+      ].contains(c)
     {
       return "error: \(L("paused"))"
     }
@@ -177,6 +180,24 @@ extension Tiler {
       flash = true
     case .closeReplace:
       if let error = closeAndReplace() { return error }
+    case .quit:
+      DispatchQueue.main.async { NSApp.terminate(nil) }
+    case .restart:
+      DispatchQueue.main.async { [weak self] in
+        if self?.restart() == false {
+          self?.toast(L("Restart tesela to finish"))
+        }
+      }
+    case .log:
+      NSWorkspace.shared.open(Log.url)
+      return Log.url.path
+    case .shortcut(let name): runShortcut(name)
+    case .history(nil): return historyText()
+    case .history(let n?):
+      guard history.indices.contains(n - 1) else {
+        return "error: \(L("no change \(n)"))"
+      }
+      revisit(n - 1)
     }
     if world.focused != before, let f = world.focused { focus(f) }
     if flash { flashFocus() }

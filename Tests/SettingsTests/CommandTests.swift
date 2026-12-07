@@ -35,6 +35,8 @@ private func tiler(_ ids: [WindowID], focused: WindowID? = nil)
   #expect(t.execute(.balance).hasPrefix("error: "))
   #expect(t.execute(.accordion).hasPrefix("error: "))
   #expect(!t.execute(.tree).hasPrefix("error: "))
+  #expect(t.execute(.nop) == "")
+  #expect(!t.execute(.history(nil)).hasPrefix("error: "))
 }
 
 @MainActor
@@ -648,4 +650,19 @@ private func item(_ kind: Picker.Kind) -> Picker.Item {
     inner: t.config.inner, outer: t.config.outer)
   #expect(now[1, default: .zero].width > was[1, default: .zero].width)
   #expect(now[2, default: .zero].width < was[2, default: .zero].width)
+}
+
+@MainActor
+@Test func historyListsTheChangesAndGoesToOne() {
+  let t = tiler([1, 2], focused: 1)
+  #expect(
+    t.run([.history(nil)], source: "cli")
+      == L("no layout changes yet"))
+  _ = t.run([.ribbon], source: "test")
+  #expect(t.run([.history(nil)], source: "cli").hasPrefix("1  "))
+  #expect(t.execute(.history(2)).hasPrefix("error: "))
+  _ = t.run([.history(1)], source: "test")
+  #expect(!t.world.monitors[0].ribbon)
+  #expect(
+    t.run([.history(nil)], source: "cli").hasSuffix(L("undone")))
 }

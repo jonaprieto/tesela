@@ -458,6 +458,10 @@ every key, the only way to get macOS's own `⌘Tab` back. Resume the same way.
 - `tesela zen`: Zen on or off. `tesela break`: Zen's break now.
 - `tesela ribbon`: the screen in use becomes a ribbon, or stops being one.
 - `tesela update`: install the latest version.
+- `tesela history`: the last layout changes; `tesela history 3` goes to the third.
+- `tesela shortcut <name>`: run a Shortcut.
+- `tesela log`: open the log and print its path.
+- `tesela restart`, `tesela quit`: tesela itself.
 - `tesela doctor`, `tesela settings`.
 - `tesela reload`, `tesela default-config`, `tesela --version`.
 
