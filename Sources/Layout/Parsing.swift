@@ -41,10 +41,11 @@ public enum Parse {
   /// File names for `$1`, ranked. fd walks the home folder, so what
   /// is new shows at once; Spotlight answers for the rest of the Mac,
   /// which takes half a minute to walk. fd ends a folder with a
-  /// slash, and the two agree on one spelling before merging.
+  /// slash, and the two agree on one spelling before merging. Only
+  /// paths pass: mdfind prints its errors to stdout.
   public static let fileSearch = #"""
     { command -v fd >/dev/null && fd -i -F -E Library -- "$1" "$HOME"; mdfind -name "$1"; } 2>/dev/null |
-    awk '{ sub(/\/$/, "") } !seen[$0]++' |
+    awk '/^\// { sub(/\/$/, ""); if (!seen[$0]++) print }' |
     { if command -v fzf >/dev/null; then fzf --filter "$1" --scheme=path; else cat; fi; } | head -n 60
     """#
 

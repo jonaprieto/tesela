@@ -50,6 +50,17 @@ private func fileSearch(
   #expect(found == ["/home/notes", "/Library/notes.txt"])
 }
 
+@Test func fileSearchDropsWhatIsNotAPath() throws {
+  // mdfind prints a query it cannot build to stdout.
+  let found = try fileSearch(
+    "=10*10",
+    tools: [
+      "fd": "echo /home/=10*10",
+      "mdfind": "echo \"Failed to create query for '$2'.\"; exit 1"
+    ])
+  #expect(found == ["/home/=10*10"])
+}
+
 @Test func fileSearchFallsBackToSpotlightWithoutFd() throws {
   let found = try fileSearch(
     "notes", tools: ["mdfind": "echo /home/notes.txt"])
