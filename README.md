@@ -441,29 +441,67 @@ every key, the only way to get macOS's own `⌘Tab` back. Resume the same way.
 <details>
 <summary>Command line</summary>
 
-`tesela <command>` runs any command a key can, for example `tesela focus left` or
-`tesela move-to-screen 2`, and typed in the picker they work too. Also:
+`tesela <command>` runs any command a key can, `tesela focus left` for example, and typed in the
+picker they work too. `;` runs several, and `tesela --help` prints this list. A command
+written wrong prints its usage.
 
-- `tesela tree`: screens, columns and windows, and what is not tiled.
-- `tesela state`: the model and the machine as JSON.
-- `tesela halves`, `columns`, `rows`, `grid`: arrange this screen.
-- `tesela rescue`: bring back windows that are mostly off-screen.
-- `tesela pause`: stop tiling until run again (also in the menu).
-- `tesela undo`, `tesela redo`: the last layout change.
-- `tesela volume 30` (or `+10`, `-10`, `mute`, `unmute`).
-- `tesela wifi` (`on`, `off`, or the other way round).
-- `tesela caffeine`: keep the Mac awake until run again, with the screen on, and awake if you turn the screen off; closing the lid sleeps it as macOS decides. `caffeine 60` for an hour, `caffeine off`.
-- `tesela speedtest`: download and upload speed and latency, with macOS's own `networkQuality`,
-  in about 20 seconds.
-- `tesela zen`: Zen on or off. `tesela break`: Zen's break now.
-- `tesela ribbon`: the screen in use becomes a ribbon, or stops being one.
-- `tesela update`: install the latest version.
-- `tesela history`: the last layout changes; `tesela history 3` goes to the third.
-- `tesela shortcut <name>`: run a Shortcut.
-- `tesela log`: open the log and print its path.
-- `tesela restart`, `tesela quit`: tesela itself.
-- `tesela doctor`, `tesela settings`.
-- `tesela reload`, `tesela default-config`, `tesela --version`.
+- `focus left|down|up|right|next|prev`: focus the window that way, or the next or previous one.
+- `move left|down|up|right`: move the focused window that way.
+- `resize width|height ±px`: resize the focused window.
+- `grow ±px`: the focused window bigger or smaller along its lanes.
+- `balance`: share the screen equally.
+- `flip`: columns become rows, and back.
+- `accordion`: stack the focused column, one window open.
+- `fullscreen`: the focused window fills its screen, or stops.
+- `float`: the focused window floats, or tiles again.
+- `close`: close the focused window.
+- `halves`: this screen in two halves.
+- `columns`: this screen in columns.
+- `rows`: this screen in rows.
+- `grid`: this screen in a grid.
+- `ribbon`: this screen becomes a ribbon, or stops being one.
+- `focus-screen n|next|prev`: focus a screen, numbered from 1.
+- `move-to-screen n`: send the focused window to a screen.
+- `clear-screen`: send every window here to the next screen.
+- `show-all`: a window for every running app, every screen laid out.
+- `retile`: lay every screen out again.
+- `rescue`: bring back windows that are mostly off-screen.
+- `pause`: stop tiling and release every key, until run again.
+- `undo`: undo the last layout change.
+- `redo`: redo it.
+- `history [n]`: list the last layout changes, or go to change n.
+- `zen`: the focused window alone with a pomodoro timer, or not.
+- `break`: Zen's break now.
+- `jump`: label every window; typing a label focuses it.
+- `click`: label what can be pressed in the focused window.
+- `click-key key`: a key typed in click mode.
+- `pick [text]`: open the picker, with the text typed in it.
+- `close-replace`: close the focused window and pick its replacement.
+- `terminal`: a new terminal window in the home folder.
+- `exec command`: run a shell command, the rest of the line.
+- `shortcut name`: run a Shortcut.
+- `mode name|back`: enter a mode from the config.
+- `volume 0-100|+n|-n|mute|unmute`: the speakers' volume.
+- `wifi [on|off]`: Wi-Fi on, off, or the other way round.
+- `caffeine [minutes|off]`: keep the Mac awake until run again, or for minutes, with the screen
+  on, and awake if you turn the screen off; closing the lid sleeps it as macOS decides.
+- `speedtest`: download and upload speed and latency.
+- `focus-window id`: focus a window by its id, as jump mode does.
+- `swap-with id`: swap the focused window with that one.
+- `focus-tab n`: focus a tab by its place among the labeled ones.
+- `settings`: open Settings.
+- `reload`: read the config again.
+- `update`: install the latest version.
+- `log`: open the log and print its path.
+- `tree`: print screens, columns and windows.
+- `state`: print the model and the machine as JSON.
+- `restart`: restart tesela, when its LaunchAgent runs it.
+- `quit`: quit tesela.
+- `debug-map path`: draw the picker's map to a PNG.
+- `nop`: nothing, to check tesela is running.
+
+Outside the running tesela: `tesela serve` runs it, `tesela doctor` checks permissions and
+tools, `tesela default-config` prints the built-in config, and `tesela --version`.
 
 </details>
 

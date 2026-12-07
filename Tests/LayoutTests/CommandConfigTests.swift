@@ -366,6 +366,49 @@ import Testing
 
 // MARK: The CLI
 
+private func head(_ syntax: String) -> String {
+  String(syntax.split(separator: " ")[0])
+}
+
+@Test func theReferenceListsEveryCommandOnce() throws {
+  let argued: [Command] = [
+    .focus(.left), .move(.left), .resize(.width, 10), .grow(10),
+    .focusMonitor(1), .moveToMonitor(1), .mode("main"),
+    .volume(.mute), .wifi(true), .caffeine(30), .exec("ls"),
+    .pick("x"), .shortcut("x"), .history(1), .focusWindow(1),
+    .swapWith(1), .focusTab(1), .clickKey("a"), .debugMap("/x")
+  ]
+  let heads = Command.reference.map { head($0.syntax) }
+  #expect(heads.count == Set(heads).count)
+  #expect(
+    Set(heads)
+      == Set(Command.simple.keys).union(
+        argued.map { head($0.description) }))
+}
+
+@Test func aCommandWrittenWrongIsShownItsLine() {
+  func error(_ line: String) -> String {
+    do {
+      _ = try Command.parse(line)
+      return ""
+    } catch { return "\(error)" }
+  }
+  #expect(
+    error("focus sideways")
+      == "usage: focus left|down|up|right|next|prev (got 'focus sideways')"
+  )
+  #expect(
+    error("resize width abc")
+      == "usage: resize width|height ±px (got 'resize width abc')")
+  #expect(error("tree extra") == "usage: tree (got 'tree extra')")
+  #expect(error("exec") == "usage: exec command (got 'exec')")
+  #expect(
+    error("shortcut   ") == "usage: shortcut name (got 'shortcut')")
+  #expect(
+    error("history 0") == "usage: history [n] (got 'history 0')")
+  #expect(error("foo bar") == "unknown command 'foo bar'")
+}
+
 @Test func theNewCommandsParseAndPrint() throws {
   for (line, c) in [
     ("quit", Command.quit), ("restart", .restart), ("log", .log),
@@ -374,5 +417,17 @@ import Testing
   ] {
     #expect(try Command.parse(line) == [c], "\(line)")
     #expect(try Command.parse(c.description) == [c], "\(line)")
+  }
+}
+
+@Test func theReadmeListsEveryCommand() throws {
+  let readme = try String(
+    contentsOf: URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().appendingPathComponent(
+        "README.md"),
+    encoding: .utf8)
+  for row in Command.reference {
+    #expect(readme.contains("- `\(row.syntax)`: "), "\(row.syntax)")
   }
 }

@@ -122,6 +122,86 @@ public enum Command: Equatable, Sendable {
     "history": .history(nil)
   ]
 
+  /// Every command as the config, the CLI and the picker write it,
+  /// and what it does: `tesela --help` lists them, and a command with
+  /// a wrong argument is shown its line.
+  public static let reference: [(syntax: String, does: String)] = [
+    (
+      "focus left|down|up|right|next|prev",
+      "focus the window that way, or the next or previous one"
+    ),
+    ("move left|down|up|right", "move the focused window that way"),
+    ("resize width|height ±px", "resize the focused window"),
+    (
+      "grow ±px",
+      "the focused window bigger or smaller along its lanes"
+    ),
+    ("balance", "share the screen equally"),
+    ("flip", "columns become rows, and back"),
+    ("accordion", "stack the focused column, one window open"),
+    ("fullscreen", "the focused window fills its screen, or stops"),
+    ("float", "the focused window floats, or tiles again"),
+    ("close", "close the focused window"),
+    ("halves", "this screen in two halves"),
+    ("columns", "this screen in columns"),
+    ("rows", "this screen in rows"),
+    ("grid", "this screen in a grid"),
+    ("ribbon", "this screen becomes a ribbon, or stops being one"),
+    ("focus-screen n|next|prev", "focus a screen, numbered from 1"),
+    ("move-to-screen n", "send the focused window to a screen"),
+    ("clear-screen", "send every window here to the next screen"),
+    (
+      "show-all",
+      "a window for every running app, every screen laid out"
+    ),
+    ("retile", "lay every screen out again"),
+    ("rescue", "bring back windows that are mostly off-screen"),
+    ("pause", "stop tiling and release every key, until run again"),
+    ("undo", "undo the last layout change"),
+    ("redo", "redo it"),
+    (
+      "history [n]", "list the last layout changes, or go to change n"
+    ),
+    ("zen", "the focused window alone with a pomodoro timer, or not"),
+    ("break", "Zen's break now"),
+    ("jump", "label every window; typing a label focuses it"),
+    ("click", "label what can be pressed in the focused window"),
+    ("click-key key", "a key typed in click mode"),
+    ("pick [text]", "open the picker, with the text typed in it"),
+    (
+      "close-replace",
+      "close the focused window and pick its replacement"
+    ),
+    ("terminal", "a new terminal window in the home folder"),
+    ("exec command", "run a shell command, the rest of the line"),
+    ("shortcut name", "run a Shortcut"),
+    ("mode name|back", "enter a mode from the config"),
+    ("volume 0-100|+n|-n|mute|unmute", "the speakers' volume"),
+    ("wifi [on|off]", "Wi-Fi on, off, or the other way round"),
+    (
+      "caffeine [minutes|off]",
+      "keep the Mac awake until run again, or for minutes"
+    ),
+    ("speedtest", "download and upload speed and latency"),
+    (
+      "focus-window id", "focus a window by its id, as jump mode does"
+    ),
+    ("swap-with id", "swap the focused window with that one"),
+    (
+      "focus-tab n", "focus a tab by its place among the labeled ones"
+    ),
+    ("settings", "open Settings"),
+    ("reload", "read the config again"),
+    ("update", "install the latest version"),
+    ("log", "open the log and print its path"),
+    ("tree", "print screens, columns and windows"),
+    ("state", "print the model and the machine as JSON"),
+    ("restart", "restart tesela, when its LaunchAgent runs it"),
+    ("quit", "quit tesela"),
+    ("debug-map path", "draw the picker's map to a PNG"),
+    ("nop", "nothing, to check tesela is running")
+  ]
+
   /// Commands separated by `;`. `exec` takes the rest of the line,
   /// `;` included.
   public static func parse(_ line: String) throws -> [Command] {
@@ -149,10 +229,7 @@ public enum Command: Equatable, Sendable {
         let rest = part.dropFirst(head.count).trimmingCharacters(
           in: .whitespaces)
         guard !rest.isEmpty else {
-          throw ParseError(
-            head == "exec"
-              ? "exec needs a shell command" : "shortcut needs a name"
-          )
+          throw usage(head, in: String(part))
         }
         out.append(make(rest))
         return out
@@ -164,14 +241,21 @@ public enum Command: Equatable, Sendable {
     }
   }
 
+  /// A known command's line, or unknown.
+  static func usage(_ head: String, in text: String) -> ParseError {
+    let text = text.trimmingCharacters(in: .whitespaces)
+    return reference.first {
+      $0.syntax.split(separator: " ").first == head[...]
+    }.map { ParseError("usage: \($0.syntax) (got '\(text)')") }
+      ?? ParseError("unknown command '\(text)'")
+  }
+
   static func one(_ text: Substring) throws -> Command {
     let w = text.split(separator: " ").map(String.init)
     guard let head = w.first else {
       throw ParseError("empty command")
     }
-    let bad = ParseError(
-      "unknown command '\(text.trimmingCharacters(in: .whitespaces))'"
-    )
+    let bad = usage(head, in: String(text))
     if w.count == 1, let c = simple[head] { return c }
     func monitor(_ s: String) throws -> Int {
       guard let n = Int(s), n >= 1 else { throw bad }

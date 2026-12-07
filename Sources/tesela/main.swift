@@ -13,7 +13,15 @@ let usage = """
     tesela default-config   print the built-in config (~/.config/tesela/config.json only needs what differs)
     tesela --version        print the version
 
+  Commands, also as keys in the config and typed in the picker
+  (`;` runs several):
+
   """
+  + Command.reference.map {
+    "  "
+      + $0.syntax.padding(toLength: 35, withPad: " ", startingAt: 0)
+      + " " + $0.does + "\n"
+  }.joined()
 
 @MainActor
 func serve() -> Never {
