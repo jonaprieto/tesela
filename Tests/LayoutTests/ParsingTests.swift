@@ -138,8 +138,20 @@ import Testing
   #expect(Parse.arithmetic("2^3^2") == 512)
   #expect(Parse.arithmetic("10 % 3") == 1)
   #expect(Parse.arithmetic("2^-1") == 0.5)
+  // As typed in a spreadsheet, on a keyboard or on paper.
+  #expect(Parse.arithmetic("=10*10") == 100)
+  #expect(Parse.arithmetic("3 × 4") == 12)
+  #expect(Parse.arithmetic("3x4") == 12)
+  #expect(Parse.arithmetic("8 ÷ 2") == 4)
+  #expect(Parse.arithmetic("5 − 3") == 2)
+  #expect(Parse.arithmetic("2**3") == 8)
+  #expect(Parse.arithmetic("2(3+4)") == 14)
+  #expect(Parse.arithmetic("(1+1)(2+3)") == 10)
+  #expect(Parse.arithmetic("+5-1") == 4)
   // Half typed, not arithmetic, or no number.
-  for bad in ["2+", "(1", "1)", "", "1..2", "abc", "1/0", "2+x"] {
+  for bad in [
+    "2+", "(1", "1)", "", "1..2", "abc", "1/0", "2+x", "=", "x"
+  ] {
     #expect(Parse.arithmetic(bad) == nil, "\(bad)")
   }
   #expect(Parse.number(14) == "14")

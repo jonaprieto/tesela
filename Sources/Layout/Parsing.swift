@@ -228,10 +228,17 @@ public enum Parse {
   }
 
   /// `2 * (3 + 4)`: + - * / % ^ and parentheses on numbers (the
-  /// picker's calculator); nil for anything else, and for a result
+  /// picker's calculator), also as `=10*10`, `3 × 4`, `3x4`, `8 ÷ 2`,
+  /// `2**3` and `2(3+4)`; nil for anything else, and for a result
   /// that is not a number (a division by zero).
   public static func arithmetic(_ text: String) -> Double? {
-    var s = Substring(text.filter { !$0.isWhitespace })
+    var t = text.filter { !$0.isWhitespace }
+    if t.first == "=" { t.removeFirst() }
+    var s = Substring(
+      t.replacingOccurrences(of: "**", with: "^").map {
+        "×xX".contains($0)
+          ? "*" : $0 == "÷" ? "/" : $0 == "−" ? "-" : $0
+      })
     func eat(_ ops: String) -> Character? {
       guard let c = s.first, ops.contains(c) else { return nil }
       s = s.dropFirst()
@@ -251,13 +258,14 @@ public enum Parse {
     // `^` binds tightest and to the right; `-2^2` is -4.
     func unary() -> Double? {
       if eat("-") != nil { return unary().map { -$0 } }
+      if eat("+") != nil { return unary() }
       guard let b = primary() else { return nil }
       guard eat("^") != nil else { return b }
       return unary().map { pow(b, $0) }
     }
     func product() -> Double? {
       guard var v = unary() else { return nil }
-      while let op = eat("*/%") {
+      while let op = eat("*/%") ?? (s.first == "(" ? "*" : nil) {
         guard let r = unary() else { return nil }
         v =
           op == "*"
