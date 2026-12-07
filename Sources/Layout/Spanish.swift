@@ -288,6 +288,7 @@ let spanish: [String: String] = [
   "columns": "columnas",
   "columns keep their width and run past the screen":
     "las columnas conservan su ancho y siguen más allá de la pantalla",
+  "click mode is off": "el modo clic no está activo",
   "command": "comando",
   "config reloaded": "configuración recargada",
   "config.json has an error, fix it or delete it first: %@":
@@ -326,6 +327,8 @@ let spanish: [String: String] = [
   "no room left": "no queda espacio",
   "no change %@": "no existe el cambio %@",
   "no layout changes yet": "aún no hay cambios de disposición",
+  "no mode %@": "no existe el modo %@",
+  "no screen %@": "no existe la pantalla %@",
   "no tab %@": "no existe la pestaña %@",
   "no tiled or floating window focused":
     "ninguna ventana en tiling o flotante tiene el foco",

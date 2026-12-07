@@ -14,7 +14,10 @@ extension Tiler {
     -> String
   {
     let before = world
-    let out = commands.map(execute).filter { !$0.isEmpty }.joined(
+    told = source == "cli" ? [] : nil
+    defer { told = nil }
+    let results = commands.map(execute)
+    let out = (results + (told ?? [])).filter { !$0.isEmpty }.joined(
       separator: "\n")
     if commands != [.state], commands != [.tree], commands != [.nop] {
       var e: [String: Any] = [
@@ -115,7 +118,12 @@ extension Tiler {
       guard let id = world.focused ?? osFocused, let info = infos[id]
       else { return "error: \(L("no window focused"))" }
       workers[info.pid]?.close(id)
-    case .focusMonitor(let n): world.focusMonitor(n - 1); flash = true
+    case .focusMonitor(let n):
+      guard world.monitors.indices.contains(n - 1) else {
+        return "error: \(L("no screen \(n)"))"
+      }
+      world.focusMonitor(n - 1)
+      flash = true
     case .cycleMonitor(let s): world.cycleMonitor(s); flash = true
     case .cycleWindow(let s): world.cycleWindow(s); flash = true
     case .volume(let v): setVolume(v)
@@ -129,6 +137,9 @@ extension Tiler {
         world.monitors[safe: world.activeMonitor]?.ribbon == true
           ? L("ribbon on") : L("ribbon off"))
     case .moveToMonitor(let n):
+      guard world.monitors.indices.contains(n - 1) else {
+        return "error: \(L("no screen \(n)"))"
+      }
       if let id = world.focused, world.floating.contains(id) {
         moveFloating(id, to: n - 1)
       } else {
@@ -147,7 +158,11 @@ extension Tiler {
         return error
       }
     case .reload: loadConfig(announce: true)
-    case .mode(let m): enterMode(m)
+    case .mode(let m):
+      guard m == "back" || config.modes[m] != nil else {
+        return "error: \(L("no mode \(m)"))"
+      }
+      enterMode(m)
     case .retile: retile()
     case .rescue: toast(L("rescued \(rescue()) windows"))
     case .pause: setPaused(!paused)
@@ -158,7 +173,11 @@ extension Tiler {
     case .settings: openSettings()
     case .jump: startJump()
     case .click: startClick()
-    case .clickKey(let k): clickKey(k)
+    case .clickKey(let k):
+      guard !clickTargets.isEmpty else {
+        return "error: \(L("click mode is off"))"
+      }
+      clickKey(k)
     case .showAll: showAll()
     case .undo: return undo()
     case .redo: return redo()

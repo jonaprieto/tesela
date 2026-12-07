@@ -274,6 +274,9 @@ final class Tiler {
 
   var undone = 0
 
+  /// What toasts said while a CLI command ran, for its reply.
+  var told: [String]?
+
   /// Zen's timer while it is on, and whether it is in a work block.
   var zen: Pomodoro?
 

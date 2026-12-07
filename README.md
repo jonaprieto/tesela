@@ -442,8 +442,8 @@ every key, the only way to get macOS's own `⌘Tab` back. Resume the same way.
 <summary>Command line</summary>
 
 `tesela <command>` runs any command a key can, `tesela focus left` for example, and typed in the
-picker they work too. `;` runs several, and `tesela --help` prints this list. A command
-written wrong prints its usage.
+picker they work too. `;` runs several, and `tesela --help` prints this list. A command that
+only shows a message on screen prints it too, and one written wrong prints its usage.
 
 - `focus left|down|up|right|next|prev`: focus the window that way, or the next or previous one.
 - `move left|down|up|right`: move the focused window that way.

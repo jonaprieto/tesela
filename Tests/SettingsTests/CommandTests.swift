@@ -653,6 +653,24 @@ private func item(_ kind: Picker.Kind) -> Picker.Item {
 }
 
 @MainActor
+@Test func aScreenOrModeThatIsNotThereIsAnError() {
+  let t = tiler([1], focused: 1)
+  #expect(t.execute(.focusMonitor(2)).hasPrefix("error: "))
+  #expect(t.execute(.moveToMonitor(2)).hasPrefix("error: "))
+  #expect(t.execute(.mode("nope")).hasPrefix("error: "))
+  #expect(t.execute(.clickKey("a")).hasPrefix("error: "))
+  #expect(t.execute(.focusMonitor(1)) == "")
+}
+
+@MainActor
+@Test func theCLIIsToldWhatTheToastSays() {
+  let t = tiler([1, 2], focused: 1)
+  #expect(t.run([.ribbon], source: "cli") == L("ribbon on"))
+  #expect(t.run([.ribbon], source: "menu") == "")
+  #expect(t.told == nil)
+}
+
+@MainActor
 @Test func historyListsTheChangesAndGoesToOne() {
   let t = tiler([1, 2], focused: 1)
   #expect(

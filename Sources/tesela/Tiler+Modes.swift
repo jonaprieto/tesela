@@ -123,6 +123,7 @@ extension Tiler {
 
 
   func toast(_ s: String, seconds: Double = 1.5) {
+    told?.append(s)
     overlay.toast(s, on: lookedAtFrame, seconds: seconds)
   }
 }
