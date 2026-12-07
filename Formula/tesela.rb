@@ -1,8 +1,8 @@
 class Tesela < Formula
   desc "Keyboard-first tiling window manager for macOS that never hides a window"
   homepage "https://github.com/jonaprieto/tesela"
-  url "https://github.com/jonaprieto/tesela/releases/download/v0.16.2/tesela-0.16.2-macos-arm64.tar.gz"
-  sha256 "de90e3e2f582a66999187bb1000b722a8898a88a7bf33e3729a3b26c74f80ec6"
+  url "https://github.com/jonaprieto/tesela/releases/download/v0.17.0/tesela-0.17.0-macos-arm64.tar.gz"
+  sha256 "c5433b2bc8e9de7ae06919048055dbed572f001e6ed83908ebcfcb71d72bec55"
   license "MIT"
 
   depends_on arch: :arm64
